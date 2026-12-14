@@ -70,18 +70,27 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun RoohuHubApp() {
-  var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+  val authInstance =
+    remember {
+      runCatching { Firebase.auth }.getOrNull()
+    }
+  if (authInstance == null) {
+    AuthScreen(onAuthSuccess = {})
+    return
+  }
 
-  DisposableEffect(Unit) {
+  var currentUser by remember { mutableStateOf(authInstance.currentUser) }
+
+  DisposableEffect(authInstance) {
     val listener = FirebaseAuth.AuthStateListener { auth -> currentUser = auth.currentUser }
-    Firebase.auth.addAuthStateListener(listener)
-    onDispose { Firebase.auth.removeAuthStateListener(listener) }
+    authInstance.addAuthStateListener(listener)
+    onDispose { authInstance.removeAuthStateListener(listener) }
   }
 
   val user = currentUser
   if (user == null) {
     AuthScreen(
-      onAuthSuccess = { currentUser = Firebase.auth.currentUser }
+      onAuthSuccess = { currentUser = authInstance.currentUser }
     )
   } else {
     key(user.uid) {

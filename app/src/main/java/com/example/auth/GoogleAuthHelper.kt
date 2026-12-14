@@ -10,6 +10,8 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import com.example.R
+import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -46,6 +48,16 @@ internal fun FirebaseAuth.authStateFlow(): Flow<FirebaseUser?> = callbackFlow {
   awaitClose { removeAuthStateListener(listener) }
 }
 
+private fun isGooglePlayServicesReady(context: Context): Boolean {
+  return try {
+    GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context) ==
+      ConnectionResult.SUCCESS
+  } catch (t: Throwable) {
+    Log.w(AUTH_TAG, "Google Play Services availability check failed: ${t.message}")
+    false
+  }
+}
+
 fun attemptAutoSignIn(
   context: Context,
   credentialManager: CredentialManager,
@@ -57,6 +69,10 @@ fun attemptAutoSignIn(
     onAuthSuccess()
     return
   }
+  if (!isGooglePlayServicesReady(context)) {
+    onUnauthenticated()
+    return
+  }
   val activity = context.findActivity() ?: run {
     onUnauthenticated()
     return
@@ -64,7 +80,7 @@ fun attemptAutoSignIn(
   val clientId =
     try {
       context.getString(R.string.default_web_client_id)
-    } catch (_: Exception) {
+    } catch (_: Throwable) {
       onUnauthenticated()
       return
     }
@@ -87,7 +103,7 @@ fun attemptAutoSignIn(
       }
     } catch (e: CancellationException) {
       throw e
-    } catch (_: Exception) {
+    } catch (_: Throwable) {
       onUnauthenticated()
     }
   }
@@ -101,6 +117,12 @@ fun onGoogleSignInClicked(
   scope: CoroutineScope,
   onAuthCancelled: () -> Unit = {},
 ) {
+  if (!isGooglePlayServicesReady(context)) {
+    onAuthError(
+      "Google Play Services is unavailable or needs an update on this device to sign in with Google."
+    )
+    return
+  }
   val activity = context.findActivity() ?: run {
     onAuthError("Unable to launch Google Sign-In without an Activity context")
     return
@@ -108,7 +130,7 @@ fun onGoogleSignInClicked(
   val clientId =
     try {
       context.getString(R.string.default_web_client_id)
-    } catch (_: Exception) {
+    } catch (_: Throwable) {
       onAuthError("Google Sign-In configuration missing: default_web_client_id not found")
       return
     }
@@ -129,7 +151,7 @@ fun onGoogleSignInClicked(
       onAuthCancelled()
     } catch (e: CancellationException) {
       throw e
-    } catch (e: Exception) {
+    } catch (e: Throwable) {
       Log.e(AUTH_TAG, "Google Sign-In failed", e)
       onAuthError(e.localizedMessage ?: "Sign in failed")
     }
@@ -145,7 +167,7 @@ fun signOut(
     withContext(NonCancellable) {
       try {
         credentialManager.clearCredentialState(ClearCredentialStateRequest())
-      } catch (e: Exception) {
+      } catch (e: Throwable) {
         Log.w(AUTH_TAG, "Failed to clear credential state: ${e.message}")
       } finally {
         Firebase.auth.signOut()
