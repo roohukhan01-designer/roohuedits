@@ -54,6 +54,9 @@ jobs:
             -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
 
+      - name: Show debug signing certificate SHA-1 for Firebase
+        run: keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -E "SHA1:|SHA-1:"
+
       - name: Run unit tests
         run: ./gradlew testDebugUnitTest --stacktrace
 
