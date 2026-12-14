@@ -1,0 +1,95 @@
+{
+  "entities": {
+    "SavedApp": {
+      "title": "SavedApp",
+      "description": "A Google AI Studio web app or installable PWA saved to the user's Roohu App Hub.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the saved web app (1-60 characters)."
+        },
+        "url": {
+          "type": "string",
+          "description": "Web address starting with http:// or https:// (8-500 characters)."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["ASSISTANTS", "CREATIVE", "CODING", "PRODUCTIVITY", "RESEARCH", "OTHER"],
+          "description": "Hub category for organizing the app."
+        },
+        "launchMode": {
+          "type": "string",
+          "enum": ["CUSTOM_TAB", "EXTERNAL_BROWSER"],
+          "description": "Preferred launch target: in-app Custom Tab or external Browser/PWA."
+        },
+        "iconKey": {
+          "type": "string",
+          "enum": ["SPARK", "CODE", "PALETTE", "BOLT", "GLOBE", "TERMINAL"],
+          "description": "Icon identifier shown on the app badge."
+        },
+        "colorKey": {
+          "type": "string",
+          "enum": ["INDIGO", "TEAL", "AMBER", "CORAL", "EMERALD", "SLATE"],
+          "description": "Accent color identifier for the app badge."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional description or usage notes (0-240 characters)."
+        },
+        "pwaSupported": {
+          "type": "boolean",
+          "description": "Whether the web app supports installable PWA mode."
+        },
+        "pinned": {
+          "type": "boolean",
+          "description": "Whether the app is pinned to the top of the Home dashboard."
+        },
+        "launchCount": {
+          "type": "integer",
+          "description": "Number of times the app has been launched from Roohu Hub."
+        },
+        "lastLaunchedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional server timestamp (FieldValue.serverTimestamp()) of the most recent launch."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "url",
+        "category",
+        "launchMode",
+        "iconKey",
+        "colorKey",
+        "notes",
+        "pwaSupported",
+        "pinned",
+        "launchCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/apps/{appId}": {
+      "schema": { "$ref": "#/entities/SavedApp" },
+      "description": "Per-user collection of saved Google AI Studio web apps and PWAs."
+    }
+  }
+}

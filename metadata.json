@@ -1,0 +1,6 @@
+{
+  "name": "Roohu Hub",
+  "description": "Organize and launch your Google AI Studio web apps and installable PWAs from one clean mobile dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

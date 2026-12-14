@@ -1,0 +1,89 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSavedApp(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             data.url is string && data.url.size() >= 8 && data.url.size() <= 500 &&
+             data.url.matches('^https?://.+') &&
+             data.category in ['ASSISTANTS', 'CREATIVE', 'CODING', 'PRODUCTIVITY', 'RESEARCH', 'OTHER'] &&
+             data.launchMode in ['CUSTOM_TAB', 'EXTERNAL_BROWSER'] &&
+             data.iconKey in ['SPARK', 'CODE', 'PALETTE', 'BOLT', 'GLOBE', 'TERMINAL'] &&
+             data.colorKey in ['INDIGO', 'TEAL', 'AMBER', 'CORAL', 'EMERALD', 'SLATE'] &&
+             data.notes is string && data.notes.size() <= 240 &&
+             data.pwaSupported is bool &&
+             data.pinned is bool &&
+             data.launchCount is int && data.launchCount >= 0 &&
+             (!('lastLaunchedAt' in data) || (data.lastLaunchedAt is timestamp && data.lastLaunchedAt <= request.time)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/apps/{appId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(appId);
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       request.auth.uid == userId &&
+                       isValidId(appId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'name', 'url', 'category', 'launchMode',
+                         'iconKey', 'colorKey', 'notes', 'pwaSupported',
+                         'pinned', 'launchCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'url', 'category', 'launchMode',
+                         'iconKey', 'colorKey', 'notes', 'pwaSupported',
+                         'pinned', 'launchCount', 'lastLaunchedAt', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSavedApp(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidSavedApp(incoming()) &&
+                       request.auth.uid == userId &&
+                       isValidId(appId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action 1: Edit app details
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'url', 'category', 'launchMode', 'iconKey',
+                           'colorKey', 'notes', 'pwaSupported', 'pinned', 'updatedAt'
+                         ]) ||
+                         // Action 2: Toggle pin state
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'pinned', 'updatedAt'
+                         ]) ||
+                         // Action 3: Record launch telemetry
+                         (incoming().launchCount >= existing().launchCount &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'launchCount', 'lastLaunchedAt', 'updatedAt'
+                          ]))
+                       );
+
+      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(appId);
+    }
+  }
+}
