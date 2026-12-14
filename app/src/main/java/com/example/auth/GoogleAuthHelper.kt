@@ -84,15 +84,19 @@ fun attemptAutoSignIn(
       onUnauthenticated()
       return
     }
-  val googleIdOption =
-    GetGoogleIdOption.Builder()
-      .setFilterByAuthorizedAccounts(true)
-      .setServerClientId(clientId)
-      .setAutoSelectEnabled(true)
-      .build()
-  val request = GetCredentialRequest.Builder().addCredentialOption(googleIdOption).build()
+  if (clientId.isBlank()) {
+    onUnauthenticated()
+    return
+  }
   scope.launch {
     try {
+      val googleIdOption =
+        GetGoogleIdOption.Builder()
+          .setFilterByAuthorizedAccounts(true)
+          .setServerClientId(clientId)
+          .setAutoSelectEnabled(true)
+          .build()
+      val request = GetCredentialRequest.Builder().addCredentialOption(googleIdOption).build()
       val cred = credentialManager.getCredential(activity, request).credential
       if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
         val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
@@ -134,10 +138,14 @@ fun onGoogleSignInClicked(
       onAuthError("Google Sign-In configuration missing: default_web_client_id not found")
       return
     }
-  val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
-  val request = GetCredentialRequest.Builder().addCredentialOption(signInOption).build()
+  if (clientId.isBlank()) {
+    onAuthError("Google Sign-In configuration is empty: default_web_client_id is blank")
+    return
+  }
   scope.launch {
     try {
+      val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
+      val request = GetCredentialRequest.Builder().addCredentialOption(signInOption).build()
       val cred = credentialManager.getCredential(activity, request).credential
       if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
         val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
