@@ -23,4 +23,5 @@
     <string name="error_notes_too_long">Notes must be 240 characters or fewer.</string>
     <string name="settings_free_banner_title">Free Core Hub</string>
     <string name="settings_free_banner_body">Roohu Hub is free to use with no paid hosting or subscriptions. Individual AI web apps or third-party AI APIs you open may carry their own usage costs.</string>
+    <string name="default_web_client_id" translatable="false"></string>
 </resources>
